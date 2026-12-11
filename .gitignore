@@ -1,14 +1,20 @@
+# Python environments and caches
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Editors and OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local samples, downloaded tracks, and temporary downloads
 music/*
 !music/.gitkeep
 results/*
 !results/.gitkeep
+*.part
 *.log

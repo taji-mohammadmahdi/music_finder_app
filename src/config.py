@@ -8,3 +8,10 @@ SUPPORTED_EXTENSIONS = {
     ".ogg", ".opus", ".mp4", ".webm",
 }
 AUDIO_QUALITY = "192"
+
+# Search limits keep fallback discovery useful without making each sample
+# issue an excessive number of network requests.
+SEARCH_RESULTS_PER_QUERY = 5
+MAX_CANDIDATES = 8
+MIN_FALLBACK_SCORE = 70
+MAX_FALLBACK_SCORE_GAP = 15
