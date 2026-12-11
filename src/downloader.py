@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import yt_dlp
 from rich.console import Console
 
 from src.config import AUDIO_QUALITY, RESULTS_DIR
@@ -9,8 +8,20 @@ from src.progress import create_progress, create_progress_hook
 console = Console()
 
 
+def _find_mp3_by_id(video_id: str) -> Path | None:
+    """Find yt-dlp's postprocessed MP3 without glob metacharacter pitfalls."""
+    marker = f"[{video_id}]"
+    matches = [
+        path for path in RESULTS_DIR.iterdir()
+        if path.is_file() and path.suffix.lower() == ".mp3" and marker in path.stem
+    ]
+    return max(matches, key=lambda path: path.stat().st_mtime) if matches else None
+
+
 def download_audio(url: str) -> Path | None:
-    """Download best audio and extract a 192-kbps MP3 into results/."""
+    """Download best available audio and extract a 192-kbps MP3 into results/."""
+    import yt_dlp
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     progress = create_progress(console)
     options = {
@@ -30,6 +41,8 @@ def download_audio(url: str) -> Path | None:
     with progress:
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=True)
+            if not isinstance(info, dict):
+                return None
             prepared = Path(ydl.prepare_filename(info))
             output_path = prepared.with_suffix(".mp3")
 
@@ -37,8 +50,4 @@ def download_audio(url: str) -> Path | None:
         return output_path
 
     video_id = info.get("id")
-    if video_id:
-        matches = sorted(RESULTS_DIR.glob(f"*[{video_id}].mp3"))
-        if matches:
-            return matches[-1]
-    return None
+    return _find_mp3_by_id(str(video_id)) if video_id else None

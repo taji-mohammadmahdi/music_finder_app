@@ -1,6 +1,5 @@
 from pathlib import Path
 from typing import Any
-from shazamio import Shazam
 
 
 def read_field(obj: Any, name: str, default=None):
@@ -11,6 +10,9 @@ def read_field(obj: Any, name: str, default=None):
 
 
 async def recognize_file(audio_path: Path) -> dict | None:
+    # Lazy import keeps helper tests independent of the ShazamIO package.
+    from shazamio import Shazam
+
     async with Shazam() as shazam:
         response = await shazam.recognize(str(audio_path))
 
