@@ -59,6 +59,10 @@ QLabel#appTitle {
 QLabel#subTitle, QLabel#muted {
     color: #9eacc2;
 }
+QLabel#filePath {
+    color: #aebed3;
+    font-size: 12px;
+}
 QLabel#sectionTitle {
     color: #dce7f7;
     font-size: 15px;
@@ -167,6 +171,7 @@ class MusicFinderWindow(QMainWindow):
         self.recognition_worker: RecognitionWorker | None = None
         self.download_worker: DownloadWorker | None = None
         self.cover_pixmap: QPixmap | None = None
+        self._download_progress_max = 0
 
         self._build_ui()
         self._set_idle_state()
@@ -208,17 +213,24 @@ class MusicFinderWindow(QMainWindow):
         file_layout = self.file_layout
         file_layout.setContentsMargins(17, 14, 17, 14)
         file_text = QVBoxLayout()
+        file_text.setContentsMargins(0, 0, 0, 0)
+        file_text.setSpacing(1)
         file_title = QLabel("فایل صوتی نمونه")
         file_title.setObjectName("sectionTitle")
         self.file_label = QLabel("هنوز فایلی انتخاب نشده است")
-        self.file_label.setObjectName("muted")
+        self.file_label.setObjectName("filePath")
         self.file_label.setWordWrap(True)
+        self.file_label.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        self.file_label.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
         file_text.addWidget(file_title)
         file_text.addWidget(self.file_label)
         self.choose_button = QPushButton("انتخاب فایل از دستگاه")
         self.choose_button.setObjectName("primaryButton")
         self.choose_button.clicked.connect(self._choose_audio_file)
         file_layout.addLayout(file_text, 1)
+        file_layout.setAlignment(file_text, Qt.AlignmentFlag.AlignVCenter)
         file_layout.addWidget(self.choose_button)
         page.addWidget(file_card)
 
@@ -366,6 +378,57 @@ class MusicFinderWindow(QMainWindow):
         )
         self.page_layout.setSpacing(10 if compact else 14)
 
+    def _show_message_box(
+        self,
+        icon: QMessageBox.Icon,
+        title: str,
+        message: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        default_button: QMessageBox.StandardButton | None = None,
+    ) -> QMessageBox.StandardButton:
+        """Show a readable, application-themed message dialog on macOS."""
+        dialog = QMessageBox(self)
+        # Set this before configuring the dialog so Qt uses its stylesheet
+        # instead of a native macOS alert with a conflicting light background.
+        dialog.setOption(QMessageBox.Option.DontUseNativeDialog, True)
+        dialog.setIcon(icon)
+        dialog.setWindowTitle(title)
+        dialog.setTextFormat(Qt.TextFormat.PlainText)
+        dialog.setText(message)
+        dialog.setStandardButtons(buttons)
+        dialog.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        dialog.setMinimumWidth(420)
+        dialog.setStyleSheet("""
+            QMessageBox {
+                background-color: #111d30;
+                color: #edf4ff;
+            }
+            QMessageBox QLabel {
+                color: #edf4ff;
+                background-color: transparent;
+                min-width: 340px;
+            }
+            QMessageBox QPushButton {
+                background-color: #294766;
+                color: #f5f8ff;
+                border: 1px solid #496588;
+                border-radius: 8px;
+                padding: 8px 18px;
+                min-width: 76px;
+                font-weight: 600;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #37618f;
+            }
+            QMessageBox QPushButton:default {
+                background-color: #2874df;
+                border-color: #3986f3;
+            }
+        """)
+        if default_button is not None:
+            dialog.setDefaultButton(default_button)
+        return dialog.exec()
+
     @staticmethod
     def _make_card() -> QFrame:
         card = QFrame()
@@ -381,7 +444,11 @@ class MusicFinderWindow(QMainWindow):
 
     def _choose_audio_file(self) -> None:
         if self._workers_running():
-            QMessageBox.information(self, "عملیات در حال اجرا", "ابتدا صبر کن عملیات فعلی تمام شود.")
+            self._show_message_box(
+                QMessageBox.Icon.Information,
+                "عملیات در حال اجرا",
+                "ابتدا صبر کن عملیات فعلی تمام شود.",
+            )
             return
 
         extensions = " ".join(f"*{ext}" for ext in sorted(SUPPORTED_EXTENSIONS))
@@ -428,6 +495,7 @@ class MusicFinderWindow(QMainWindow):
         self.match_count_label.setText("۰ نتیجه")
         self.download_button.setEnabled(False)
         self.progress_detail_label.clear()
+        self._download_progress_max = 0
         self.progress_bar.setValue(0)
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setFormat("آماده")
@@ -508,7 +576,9 @@ class MusicFinderWindow(QMainWindow):
         self.status_label.setText(message)
         self.choose_button.setEnabled(True)
         self.reset_button.setEnabled(True)
-        QMessageBox.warning(self, "شناسایی ناموفق", message)
+        self._show_message_box(
+            QMessageBox.Icon.Warning, "شناسایی ناموفق", message
+        )
 
     def _on_recognition_finished(self) -> None:
         self.recognition_worker = None
@@ -527,7 +597,11 @@ class MusicFinderWindow(QMainWindow):
     def _confirm_and_download(self) -> None:
         row = self.candidate_list.currentRow()
         if row < 0 or row >= len(self.candidates):
-            QMessageBox.information(self, "انتخاب نتیجه", "ابتدا یکی از نتایج را انتخاب کن.")
+            self._show_message_box(
+                QMessageBox.Icon.Information,
+                "انتخاب نتیجه",
+                "ابتدا یکی از نتایج را انتخاب کن.",
+            )
             return
 
         candidate = self.candidates[row]
@@ -537,8 +611,8 @@ class MusicFinderWindow(QMainWindow):
             f"منبع: {candidate.get('provider', 'Unknown')}\n"
             f"امتیاز تطبیق: {candidate.get('score', 0)}/100"
         )
-        answer = QMessageBox.question(
-            self,
+        answer = self._show_message_box(
+            QMessageBox.Icon.Question,
             "تأیید دانلود",
             description,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -566,21 +640,37 @@ class MusicFinderWindow(QMainWindow):
 
         self.download_worker = DownloadWorker(self.candidates, row, destination, self)
         self.download_worker.stage_changed.connect(self._set_status)
+        self.download_worker.attempt_started.connect(self._on_download_attempt_started)
         self.download_worker.progress_changed.connect(self._on_download_progress)
         self.download_worker.succeeded.connect(self._on_download_succeeded)
         self.download_worker.failed.connect(self._on_download_failed)
         self.download_worker.finished.connect(self._on_download_finished)
         self.download_worker.start()
 
+    def _on_download_attempt_started(self) -> None:
+        """Reset the progress indicator only when a new source is tried."""
+        self._download_progress_max = 0
+        self.progress_bar.setRange(0, 0)
+        self.progress_bar.setFormat("در حال دریافت اطلاعات دانلود…")
+        self.progress_detail_label.clear()
+
     def _on_download_progress(self, data: dict) -> None:
         percent = data.get("percent")
         status = data.get("status")
         if percent is None:
-            self.progress_bar.setRange(0, 0)
-            self.progress_bar.setFormat("در حال دریافت داده…")
+            # Keep a known percentage visible if yt-dlp temporarily omits its
+            # estimate; do not switch a determinate bar back to busy mode.
+            if self.progress_bar.maximum() == 0:
+                self.progress_bar.setFormat("در حال دریافت داده…")
+            else:
+                self.progress_bar.setFormat(
+                    f"{self._download_progress_max}% · در حال دریافت داده…"
+                )
         else:
             self.progress_bar.setRange(0, 100)
-            value = max(0, min(100, int(percent)))
+            reported = max(0, min(100, int(float(percent))))
+            value = max(self._download_progress_max, reported)
+            self._download_progress_max = value
             self.progress_bar.setValue(value)
             self.progress_bar.setFormat(f"{value}%")
 
@@ -601,23 +691,25 @@ class MusicFinderWindow(QMainWindow):
             self.progress_detail_label.setText("  ·  ".join(details))
 
     def _on_download_succeeded(self, output_path: str, candidate: dict) -> None:
+        self._download_progress_max = 100
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
         self.progress_bar.setFormat("دانلود کامل شد")
         self.status_label.setText("آهنگ با موفقیت دانلود و به MP3 تبدیل شد.")
         self.progress_detail_label.setText(f"فایل ذخیره‌شده: {output_path}")
-        QMessageBox.information(
-            self,
+        self._show_message_box(
+            QMessageBox.Icon.Information,
             "دانلود موفق",
             f"دانلود با موفقیت انجام شد.\n\nمسیر فایل:\n{output_path}",
         )
 
     def _on_download_failed(self, message: str) -> None:
+        self._download_progress_max = 0
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("دانلود ناموفق")
         self.status_label.setText("دانلود کامل نشد. می‌توانی نتیجه دیگری را انتخاب و دوباره امتحان کنی.")
-        QMessageBox.warning(self, "خطا در دانلود", message)
+        self._show_message_box(QMessageBox.Icon.Warning, "خطا در دانلود", message)
 
     def _on_download_finished(self) -> None:
         self.download_worker = None
@@ -634,8 +726,8 @@ class MusicFinderWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         if self._workers_running():
-            QMessageBox.information(
-                self,
+            self._show_message_box(
+                QMessageBox.Icon.Information,
                 "عملیات در حال اجرا",
                 "برای جلوگیری از قطع یا خراب شدن عملیات، بعد از پایان شناسایی یا دانلود پنجره را ببند.",
             )

@@ -63,6 +63,7 @@ class RecognitionWorker(QThread):
 
 class DownloadWorker(QThread):
     stage_changed = Signal(str)
+    attempt_started = Signal()
     progress_changed = Signal(dict)
     succeeded = Signal(str, dict)
     failed = Signal(str)
@@ -78,6 +79,7 @@ class DownloadWorker(QThread):
         errors: list[str] = []
 
         for index, candidate in enumerate(attempts):
+            self.attempt_started.emit()
             provider = candidate.get("provider") or "منبع ناشناس"
             title = candidate.get("title") or "آهنگ انتخاب‌شده"
             if index == 0:
