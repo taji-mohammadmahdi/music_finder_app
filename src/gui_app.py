@@ -362,12 +362,9 @@ class MusicFinderWindow(QMainWindow):
         self.progress_detail_label.setWordWrap(True)
 
         action_row = QHBoxLayout()
-        self.reset_button = QPushButton("انتخاب فایل دیگر")
-        self.reset_button.clicked.connect(self._choose_audio_file)
         self.download_button = QPushButton("دانلود نتیجه انتخاب‌شده")
         self.download_button.setObjectName("primaryButton")
         self.download_button.clicked.connect(self._confirm_and_download)
-        action_row.addWidget(self.reset_button)
         action_row.addStretch(1)
         action_row.addWidget(self.download_button)
 
@@ -477,7 +474,7 @@ class MusicFinderWindow(QMainWindow):
 
     def _set_idle_state(self) -> None:
         self.download_button.setEnabled(False)
-        self.reset_button.setEnabled(True)
+        self.choose_button.setEnabled(True)
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("آماده")
         self.progress_detail_label.clear()
@@ -506,7 +503,6 @@ class MusicFinderWindow(QMainWindow):
         self.file_label.setText(str(self.current_audio_path))
         self.status_label.setText("فایل انتخاب شد؛ شناسایی را شروع می‌کنیم…")
         self.choose_button.setEnabled(False)
-        self.reset_button.setEnabled(False)
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setFormat("در حال پردازش…")
 
@@ -518,6 +514,7 @@ class MusicFinderWindow(QMainWindow):
         self.recognition_worker.start()
 
     def _reset_result_view(self) -> None:
+        self.choose_button.setText("انتخاب فایل از دستگاه")
         self.current_track = None
         self.candidates = []
         self.cover_pixmap = None
@@ -588,8 +585,8 @@ class MusicFinderWindow(QMainWindow):
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
         self.progress_bar.setFormat("شناسایی کامل شد")
+        self.choose_button.setText("انتخاب فایل دیگر")
         self.choose_button.setEnabled(True)
-        self.reset_button.setEnabled(True)
 
         if self.candidates:
             self.candidate_hint.setText("نتیجه مناسب را انتخاب کن؛ سپس دکمه دانلود را بزن. پیش از شروع دانلود، پوشه مقصد را انتخاب می‌کنی.")
@@ -614,8 +611,8 @@ class MusicFinderWindow(QMainWindow):
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("ناموفق")
         self.status_label.setText(message)
+        self.choose_button.setText("انتخاب فایل از دستگاه")
         self.choose_button.setEnabled(True)
-        self.reset_button.setEnabled(True)
         self._show_message_box(
             QMessageBox.Icon.Warning, "شناسایی ناموفق", message
         )
@@ -672,7 +669,6 @@ class MusicFinderWindow(QMainWindow):
 
         self.download_button.setEnabled(False)
         self.choose_button.setEnabled(False)
-        self.reset_button.setEnabled(False)
         self.progress_bar.setRange(0, 0)
         self.progress_bar.setFormat("در حال آماده‌سازی دانلود…")
         self.progress_detail_label.setText(f"مسیر ذخیره: {destination}")
@@ -754,7 +750,6 @@ class MusicFinderWindow(QMainWindow):
     def _on_download_finished(self) -> None:
         self.download_worker = None
         self.choose_button.setEnabled(True)
-        self.reset_button.setEnabled(True)
         row = self.candidate_list.currentRow()
         self.download_button.setEnabled(0 <= row < len(self.candidates))
 
