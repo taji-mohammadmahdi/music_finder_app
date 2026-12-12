@@ -35,6 +35,15 @@ QMainWindow, QWidget#centralWidget {
     color: #e8eef8;
     font-size: 13px;
 }
+
+QLabel {
+    color: #dce7f5;
+    background: transparent;
+}
+QLabel#metadataLabel {
+    color: #c6d6eb;
+    font-size: 13px;
+}
 QFrame#card {
     background: #121d30;
     border: 1px solid #26354d;
@@ -219,8 +228,11 @@ class MusicFinderWindow(QMainWindow):
         self.track_artist_label.setWordWrap(True)
 
         self.genre_label = QLabel("سبک موسیقی: —")
+        self.genre_label.setObjectName("metadataLabel")
         self.album_label = QLabel("آلبوم: —")
+        self.album_label.setObjectName("metadataLabel")
         self.isrc_label = QLabel("ISRC: —")
+        self.isrc_label.setObjectName("metadataLabel")
         self.shazam_link_label = QLabel("")
         self.shazam_link_label.setOpenExternalLinks(True)
         self.shazam_link_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
