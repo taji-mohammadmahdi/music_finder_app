@@ -5,7 +5,7 @@ from __future__ import annotations
 from html import escape as html_escape
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -20,7 +20,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QSize,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
