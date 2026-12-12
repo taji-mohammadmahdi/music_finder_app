@@ -22,9 +22,16 @@ async def recognize_file(audio_path: Path) -> dict | None:
 
     images = read_field(track, "images", {}) or {}
     share = read_field(track, "share", {}) or {}
+    genres = read_field(track, "genres", {}) or {}
     return {
         "title": read_field(track, "title"),
         "artist": read_field(track, "subtitle"),
         "shazam_url": read_field(track, "url") or read_field(share, "href"),
-        "cover_art_url": read_field(images, "coverart"),
+        "cover_art_url": (
+            read_field(images, "coverarthq")
+            or read_field(images, "coverart")
+        ),
+        "genre": read_field(genres, "primary"),
+        "album": read_field(track, "album"),
+        "isrc": read_field(track, "isrc"),
     }
