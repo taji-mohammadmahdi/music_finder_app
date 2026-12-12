@@ -18,3 +18,8 @@ results/*
 !results/.gitkeep
 *.part
 *.log
+
+# PyInstaller build artifacts
+/build/
+/MusicFinderApp.spec
+/dist/
