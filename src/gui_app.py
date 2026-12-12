@@ -9,6 +9,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QBoxLayout,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
@@ -154,7 +156,7 @@ class MusicFinderWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Music Finder App")
-        self.setMinimumSize(820, 740)
+        self.setMinimumSize(560, 460)
         self.resize(980, 850)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setStyleSheet(APP_STYLESHEET)
@@ -170,11 +172,25 @@ class MusicFinderWindow(QMainWindow):
         self._set_idle_state()
 
     def _build_ui(self) -> None:
+        # A scroll area keeps the complete interface reachable when the window
+        # is resized to a small or half-screen size.
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area.setStyleSheet(
+            "QScrollArea { background: #0b1220; border: none; }"
+            "QScrollArea QWidget#qt_scrollarea_viewport { background: #0b1220; }"
+        )
+        self.setCentralWidget(self.scroll_area)
+
         central = QWidget()
         central.setObjectName("centralWidget")
-        self.setCentralWidget(central)
+        central.setMinimumWidth(0)
+        self.scroll_area.setWidget(central)
 
         page = QVBoxLayout(central)
+        self.page_layout = page
         page.setContentsMargins(25, 22, 25, 22)
         page.setSpacing(14)
 
@@ -188,7 +204,8 @@ class MusicFinderWindow(QMainWindow):
         page.addLayout(header)
 
         file_card = self._make_card()
-        file_layout = QHBoxLayout(file_card)
+        self.file_layout = QHBoxLayout(file_card)
+        file_layout = self.file_layout
         file_layout.setContentsMargins(17, 14, 17, 14)
         file_text = QVBoxLayout()
         file_title = QLabel("فایل صوتی نمونه")
@@ -206,7 +223,8 @@ class MusicFinderWindow(QMainWindow):
         page.addWidget(file_card)
 
         details_card = self._make_card()
-        details_layout = QHBoxLayout(details_card)
+        self.details_layout = QHBoxLayout(details_card)
+        details_layout = self.details_layout
         details_layout.setContentsMargins(17, 17, 17, 17)
         details_layout.setSpacing(18)
 
@@ -220,6 +238,7 @@ class MusicFinderWindow(QMainWindow):
         metadata.setSpacing(7)
         self.track_status_label = QLabel("اطلاعات آهنگ پس از شناسایی اینجا نمایش داده می‌شود")
         self.track_status_label.setObjectName("muted")
+        self.track_status_label.setWordWrap(True)
         self.track_title_label = QLabel("—")
         self.track_title_label.setObjectName("trackTitle")
         self.track_title_label.setWordWrap(True)
@@ -234,6 +253,7 @@ class MusicFinderWindow(QMainWindow):
         self.isrc_label = QLabel("ISRC: —")
         self.isrc_label.setObjectName("metadataLabel")
         self.shazam_link_label = QLabel("")
+        self.shazam_link_label.setWordWrap(True)
         self.shazam_link_label.setOpenExternalLinks(True)
         self.shazam_link_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         self.shazam_link_label.setStyleSheet("color: #82b8ff;")
@@ -292,6 +312,7 @@ class MusicFinderWindow(QMainWindow):
         self.progress_bar.setFormat("آماده")
         self.progress_detail_label = QLabel("")
         self.progress_detail_label.setObjectName("muted")
+        self.progress_detail_label.setWordWrap(True)
 
         action_row = QHBoxLayout()
         self.reset_button = QPushButton("انتخاب فایل دیگر")
@@ -308,6 +329,42 @@ class MusicFinderWindow(QMainWindow):
         bottom_layout.addWidget(self.progress_detail_label)
         bottom_layout.addLayout(action_row)
         page.addWidget(bottom_card)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._update_responsive_layout()
+
+    def _update_responsive_layout(self) -> None:
+        """Reflow cards and reduce spacing when the window gets narrow."""
+        if not hasattr(self, "details_layout"):
+            return
+
+        compact = self.width() < 900
+        very_compact = self.width() < 680
+
+        self.details_layout.setDirection(
+            QBoxLayout.Direction.TopToBottom
+            if compact
+            else QBoxLayout.Direction.LeftToRight
+        )
+        self.details_layout.setSpacing(12 if compact else 18)
+        cover_size = 145 if compact else 190
+        self.cover_label.setFixedSize(cover_size, cover_size)
+
+        # Keep the file picker usable on narrow windows; stack its controls
+        # instead of squeezing the filename into an unreadable strip.
+        self.file_layout.setDirection(
+            QBoxLayout.Direction.TopToBottom
+            if very_compact
+            else QBoxLayout.Direction.LeftToRight
+        )
+
+        margin = 10 if very_compact else (15 if compact else 25)
+        vertical_margin = 10 if compact else 22
+        self.page_layout.setContentsMargins(
+            margin, vertical_margin, margin, vertical_margin
+        )
+        self.page_layout.setSpacing(10 if compact else 14)
 
     @staticmethod
     def _make_card() -> QFrame:
