@@ -53,7 +53,7 @@ class DownloaderDestinationTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir:
             destination = Path(temp_dir) / "Chosen folder"
             destination.mkdir()
-            expected = destination / "Song [video123].mp3"
+            expected = (destination / "Song [video123].mp3").resolve()
             with patch.dict(sys.modules, {"yt_dlp": fake_module}):
                 result = download_audio(
                     "https://youtube.com/watch?v=video123",
@@ -62,7 +62,7 @@ class DownloaderDestinationTests(unittest.TestCase):
                 )
 
             self.assertEqual(result, expected)
-            self.assertIn(str(destination), FakeYoutubeDL.last_options["outtmpl"])
+            self.assertIn(str(destination.resolve()), FakeYoutubeDL.last_options["outtmpl"])
             self.assertEqual(len(reports), 2)
             self.assertEqual(reports[0]["percent"], 50.0)
 
