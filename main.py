@@ -5,13 +5,12 @@ from rich.console import Console
 from rich.markup import escape
 
 from src.config import (
-    MAX_FALLBACK_SCORE_GAP,
-    MIN_FALLBACK_SCORE,
     MUSIC_DIR,
     RESULTS_DIR,
     SUPPORTED_EXTENSIONS,
 )
 from src.downloader import download_audio
+from src.download_plan import build_download_order
 from src.music_search import search_music
 from src.recognizer import recognize_file
 
@@ -51,18 +50,8 @@ def select_candidate(candidates: list[dict]) -> int | None:
 
 
 def _download_order(candidates: list[dict], selected_index: int) -> list[dict]:
-    """Try the selected result first, then only close-scoring alternatives."""
-    selected = candidates[selected_index]
-    selected_score = int(selected.get("score", 0))
-    fallback_floor = max(MIN_FALLBACK_SCORE, selected_score - MAX_FALLBACK_SCORE_GAP)
-
-    ordered = [selected]
-    for index, candidate in enumerate(candidates):
-        if index == selected_index:
-            continue
-        if int(candidate.get("score", 0)) >= fallback_floor:
-            ordered.append(candidate)
-    return ordered
+    """Backward-compatible wrapper around the shared candidate planner."""
+    return build_download_order(candidates, selected_index)
 
 
 async def process_file(audio_path):
