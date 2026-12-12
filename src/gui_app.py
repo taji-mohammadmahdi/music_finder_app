@@ -156,6 +156,31 @@ def _format_bytes(value: float | int | None) -> str:
     return f"{amount:.1f} GB"
 
 
+def _make_question_icon() -> QPixmap:
+    """Create a high-contrast question icon for dark message dialogs."""
+    pixmap = QPixmap(48, 48)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setPen(QPen(QColor("#79b8ff"), 2))
+    painter.setBrush(QColor("#2874df"))
+    painter.drawEllipse(3, 3, 42, 42)
+
+    font = QFont("Arial")
+    font.setPixelSize(30)
+    font.setBold(True)
+    painter.setFont(font)
+    painter.setPen(QColor("#ffffff"))
+    painter.drawText(
+        pixmap.rect(),
+        Qt.AlignmentFlag.AlignCenter,
+        "?",
+    )
+    painter.end()
+    return pixmap
+
+
 class MusicFinderWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -239,7 +264,8 @@ class MusicFinderWindow(QMainWindow):
         self.choose_button = QPushButton("انتخاب فایل از دستگاه")
         self.choose_button.setObjectName("primaryButton")
         self.choose_button.clicked.connect(self._choose_audio_file)
-        file_layout.addLayout(file_text, 1, Qt.AlignmentFlag.AlignVCenter)
+        file_layout.addLayout(file_text, 1)
+        file_layout.setAlignment(file_text, Qt.AlignmentFlag.AlignVCenter)
         file_layout.addWidget(self.choose_button)
         page.addWidget(file_card)
 
