@@ -13,6 +13,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements-build.txt
 python -m PyInstaller \
   --noconfirm --clean --windowed --name "MusicFinderApp" \
+  --icon "music_finder.icns" \
   --collect-all shazamio --collect-all yt_dlp --collect-all certifi \
   --add-binary "$FFMPEG_EXE:." --add-binary "$FFPROBE_EXE:." \
   gui.py
