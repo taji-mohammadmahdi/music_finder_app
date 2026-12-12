@@ -6,7 +6,7 @@ from html import escape as html_escape
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -212,25 +212,34 @@ class MusicFinderWindow(QMainWindow):
         self.file_layout = QHBoxLayout(file_card)
         file_layout = self.file_layout
         file_layout.setContentsMargins(17, 14, 17, 14)
-        file_text = QVBoxLayout()
+        # Keep the file title and selected path on one horizontal baseline.
+        # This avoids making the path sit noticeably lower than the picker
+        # button when the full-width layout is active.
+        file_text = QHBoxLayout()
         file_text.setContentsMargins(0, 0, 0, 0)
-        file_text.setSpacing(1)
+        file_text.setSpacing(10)
         file_title = QLabel("فایل صوتی نمونه")
         file_title.setObjectName("sectionTitle")
+        file_title.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
         self.file_label = QLabel("هنوز فایلی انتخاب نشده است")
         self.file_label.setObjectName("filePath")
         self.file_label.setWordWrap(True)
+        self.file_label.setMinimumWidth(0)
+        self.file_label.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
         self.file_label.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.file_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
-        file_text.addWidget(file_title)
-        file_text.addWidget(self.file_label)
+        file_text.addWidget(file_title, 0, Qt.AlignmentFlag.AlignVCenter)
+        file_text.addWidget(self.file_label, 1, Qt.AlignmentFlag.AlignVCenter)
         self.choose_button = QPushButton("انتخاب فایل از دستگاه")
         self.choose_button.setObjectName("primaryButton")
         self.choose_button.clicked.connect(self._choose_audio_file)
-        file_layout.addLayout(file_text, 1)
-        file_layout.setAlignment(file_text, Qt.AlignmentFlag.AlignVCenter)
+        file_layout.addLayout(file_text, 1, Qt.AlignmentFlag.AlignVCenter)
         file_layout.addWidget(self.choose_button)
         page.addWidget(file_card)
 
@@ -391,7 +400,12 @@ class MusicFinderWindow(QMainWindow):
         # Set this before configuring the dialog so Qt uses its stylesheet
         # instead of a native macOS alert with a conflicting light background.
         dialog.setOption(QMessageBox.Option.DontUseNativeDialog, True)
-        dialog.setIcon(icon)
+        if icon == QMessageBox.Icon.Question:
+            # Native question-mark artwork can be nearly black on macOS.
+            # Use a small, high-contrast accent icon for the dark dialog.
+            dialog.setIconPixmap(_make_question_icon())
+        else:
+            dialog.setIcon(icon)
         dialog.setWindowTitle(title)
         dialog.setTextFormat(Qt.TextFormat.PlainText)
         dialog.setText(message)
